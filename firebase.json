@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "source": "hrms_python",
+      "codebase": "default",
+      "ignore": [
+        "venv",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.db",
+        "*.db-shm",
+        "*.db-wal"
+      ],
+      "runtime": "python311"
+    }
+  ],
+  "hosting": {
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "**",
+        "function": "hrms_app"
+      }
+    ]
+  }
+}

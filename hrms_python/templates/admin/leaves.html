@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Leave Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3>Pending Leave Applications</h3>
+        <button class="btn btn-primary" onclick="openLeaveModal()">
+            <i class="fas fa-plus"></i> Add Leave
+        </button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>Dates</th>
+                <th>Reason</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for leave in pending_leaves %}
+            <tr>
+                <td>{{ leave['user_name'] }}</td>
+                <td>{{ leave['type'] }}</td>
+                <td>{{ leave['start_date'] }} to {{ leave['end_date'] }}</td>
+                <td>{{ leave['reason'] }}</td>
+                <td>
+                    <div style="display: flex; gap: 5px;">
+                        <form method="POST" action="{{ url_for('approve_leave', leave_id=leave['id']) }}" style="display:inline;">
+                            <button name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+                            <button name="action" value="reject" class="btn btn-sm btn-danger">Reject</button>
+                        </form>
+                        <button class="btn btn-sm btn-outline-primary" 
+                                data-leave='{{ {
+                                    "id": leave["id"],
+                                    "user_id": leave["user_id"],
+                                    "type": leave["type"],
+                                    "start_date": leave["start_date"],
+                                    "end_date": leave["end_date"],
+                                    "duration_type": leave["duration_type"],
+                                    "reason": leave["reason"],
+                                    "status": leave["status"]
+                                } | tojson }}'
+                                onclick='openLeaveModal(this)'>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <form action="{{ url_for('delete_leave', leave_id=leave['id']) }}" method="POST" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this leave request?')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="text-align: center;">No pending applications</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <h3>Leave History</h3>
+    
+    <form method="GET" action="{{ url_for('manage_leaves') }}" style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center;">
+        <label for="user_id">Filter by User:</label>
+        <select name="user_id" id="user_id" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
+            <option value="">All Users</option>
+            {% for user in users %}
+            <option value="{{ user['id'] }}" {% if selected_user_id == user['id'] %}selected{% endif %}>
+                {{ user['name'] }}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if selected_user_id %}
+        <a href="{{ url_for('manage_leaves') }}" class="btn" style="background-color: #f1f3f4; color: #333;">Clear</a>
+        {% endif %}
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>Dates (Days)</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for leave in history_leaves %}
+            <tr>
+                <td>{{ leave['user_name'] }}</td>
+                <td>{{ leave['type'] }}</td>
+                <td>{{ leave['start_date'] }} to {{ leave['end_date'] }} ({{ leave['days_count'] }})</td>
+                <td>{{ leave['reason'] }}</td>
+                <td>
+                    <span class="badge {{ 'bg-success' if leave['status'] == 'Approved' else 'bg-danger' }}">
+                        {{ leave['status'] }}
+                    </span>
+                </td>
+                <td>
+                    <div style="display: flex; gap: 5px;">
+                        <button class="btn btn-sm btn-outline-primary" 
+                                data-leave='{{ {
+                                    "id": leave["id"],
+                                    "user_id": leave["user_id"],
+                                    "type": leave["type"],
+                                    "start_date": leave["start_date"],
+                                    "end_date": leave["end_date"],
+                                    "duration_type": leave["duration_type"],
+                                    "reason": leave["reason"],
+                                    "status": leave["status"]
+                                } | tojson }}'
+                                onclick='openLeaveModal(this)'>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <form action="{{ url_for('delete_leave', leave_id=leave['id']) }}" method="POST" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this leave record?')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align: center;">No leave history found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Leave Modal -->
+<div id="leaveModal" class="modal" style="display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+    <div class="card" style="width: 450px; margin: 50px auto; padding: 20px;">
+        <h3 id="modalTitle">Add Leave</h3>
+        <form action="{{ url_for('save_leave') }}" method="POST">
+            <input type="hidden" name="id" id="leave_id">
+            <div class="form-group mb-3">
+                <label>Employee</label>
+                <select name="user_id" id="leave_user_id" class="form-control" required>
+                    {% for user in users %}
+                    <option value="{{ user['id'] }}">{{ user['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label>Leave Type</label>
+                        <select name="type" id="leave_type" class="form-control" required>
+                            <option value="CL">Casual Leave (CL)</option>
+                            <option value="PL">Privilege Leave (PL)</option>
+                            <option value="SL">Sick Leave (SL)</option>
+                            <option value="Paid">Paid Leave</option>
+                            <option value="Comp Off">Comp Off</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label>Duration</label>
+                        <select name="duration_type" id="leave_duration_type" class="form-control">
+                            <option value="Full">Full Day</option>
+                            <option value="Half">Half Day</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label>Start Date</label>
+                        <input type="date" name="start_date" id="leave_start_date" class="form-control" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label>End Date</label>
+                        <input type="date" name="end_date" id="leave_end_date" class="form-control" required>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group mb-3">
+                <label>Reason</label>
+                <textarea name="reason" id="leave_reason" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="form-group mb-3">
+                <label>Status</label>
+                <select name="status" id="leave_status" class="form-control">
+                    <option value="Approved">Approved</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                <button type="button" class="btn btn-secondary" onclick="closeLeaveModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Leave</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openLeaveModal(btn = null) {
+    const modal = document.getElementById('leaveModal');
+    const title = document.getElementById('modalTitle');
+    let data = null;
+    
+    if (btn && btn.getAttribute('data-leave')) {
+        data = JSON.parse(btn.getAttribute('data-leave'));
+    }
+    
+    if (data) {
+        title.innerText = 'Edit Leave';
+        document.getElementById('leave_id').value = data.id;
+        document.getElementById('leave_user_id').value = data.user_id;
+        document.getElementById('leave_type').value = data.type;
+        document.getElementById('leave_start_date').value = data.start_date;
+        document.getElementById('leave_end_date').value = data.end_date;
+        document.getElementById('leave_duration_type').value = data.duration_type;
+        document.getElementById('leave_reason').value = data.reason || '';
+        document.getElementById('leave_status').value = data.status;
+    } else {
+        title.innerText = 'Add Leave';
+        document.getElementById('leave_id').value = '';
+        document.getElementById('leave_start_date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('leave_end_date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('leave_status').value = 'Approved';
+    }
+    modal.style.display = 'block';
+}
+
+function closeLeaveModal() {
+    document.getElementById('leaveModal').style.display = 'none';
+}
+</script>
+{% endblock %}

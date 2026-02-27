@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h3>Generate Report</h3>
+    <form method="POST">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+            <div class="form-group">
+                <label>Manpower (User)</label>
+                <select name="user_id" class="form-control">
+                    <option value="">All Users</option>
+                    {% for u in users %}
+                    <option value="{{ u['id'] }}" {% if selected_user_id == u['id'] %}selected{% endif %}>{{ u['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Report Type</label>
+                <select name="report_type" id="report_type" class="form-control" onchange="toggleInputs()">
+                    <option value="Daily" {% if report_type == 'Daily' %}selected{% endif %}>Daily</option>
+                    <option value="Weekly" {% if report_type == 'Weekly' %}selected{% endif %}>Weekly</option>
+                    <option value="Monthly" {% if report_type == 'Monthly' %}selected{% endif %}>Monthly</option>
+                </select>
+            </div>
+
+            <div class="form-group {{ 'd-block' if report_type == 'Daily' else 'd-none' }}" id="date-group">
+                <label>Date</label>
+                <input type="date" name="date" class="form-control" value="{{ selected_date }}">
+            </div>
+
+            <div class="form-group {{ 'd-block' if report_type == 'Weekly' else 'd-none' }}" id="week-group">
+                <label>Week</label>
+                <input type="week" name="week" class="form-control" value="{{ selected_week }}">
+            </div>
+
+            <div class="form-group {{ 'd-block' if report_type == 'Monthly' or not report_type else 'd-none' }}" id="month-group">
+                <label>Month</label>
+                <input type="month" name="month" class="form-control" value="{{ selected_month }}">
+            </div>
+
+            <div style="align-self: flex-end; padding-bottom: 15px; grid-column: 1 / -1;">
+                <button type="submit" class="btn btn-primary">View Report</button>
+                <button type="submit" name="export" value="excel" class="btn" style="background-color: var(--google-green); color: white;">Export Excel</button>
+                <button type="submit" name="export" value="pdf" class="btn" style="background-color: var(--google-red); color: white;">Export PDF</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if report_data %}
+<div class="card">
+    <h3>Attendance Report - {{ report_type }}</h3>
+    <div style="overflow-x: auto;">
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>User</th>
+                    <th>In</th>
+                    <th>Out</th>
+                    <th>Duration (Hrs)</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td>{{ row['date'] }}</td>
+                    <td>{{ row['name'] }}</td>
+                    <td>{{ row['punch_in_time'] }}</td>
+                    <td>{{ row['punch_out_time'] }}</td>
+                    <td>{{ row['duration'] }}</td>
+                    <td>{{ row['status'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function toggleInputs() {
+    const type = document.getElementById('report_type').value;
+    document.getElementById('date-group').style.display = type === 'Daily' ? 'block' : 'none';
+    document.getElementById('week-group').style.display = type === 'Weekly' ? 'block' : 'none';
+    document.getElementById('month-group').style.display = type === 'Monthly' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

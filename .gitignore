@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Uploads
+hrms_python/uploads/
+uploads/
+
+# IDEs
+.vscode/
+.idea/
+
+# Cloudflare
+.wrangler/
+dist/
+node_modules/

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Admin - Attendance{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3>Attendance Records</h3>
+        <button class="btn btn-primary" onclick="openAttendanceModal()">
+            <i class="fas fa-plus"></i> Add Record
+        </button>
+    </div>
+    
+    <form method="GET" action="{{ url_for('admin_attendance') }}" style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center;">
+        <label for="user_id">Filter by User:</label>
+        <select name="user_id" id="user_id" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
+            <option value="">All Users</option>
+            {% for user in users %}
+            <option value="{{ user['id'] }}" {% if selected_user_id == user['id'] %}selected{% endif %}>
+                {{ user['name'] }}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if selected_user_id %}
+        <a href="{{ url_for('admin_attendance') }}" class="btn" style="background-color: #f1f3f4; color: #333;">Clear</a>
+        {% endif %}
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Employee</th>
+                <th>Punch In</th>
+                <th>Punch Out</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Verification</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for att in attendance_records %}
+            <tr>
+                <td>{{ att['date'] }}</td>
+                <td>{{ att['name'] }}</td>
+                <td>{{ att['punch_in_time'] }}</td>
+                <td>{{ att['punch_out_time'] }}</td>
+                <td>{{ att['duration'] }}</td>
+                <td>
+                    <span class="badge {{ 'bg-success' if att['status'] == 'Present' else 'bg-warning' }}">
+                        {{ att['status'] }}
+                    </span>
+                </td>
+                <td style="display: flex; gap: 10px;">
+                    {% if att['punch_in_image'] %}
+                        <div class="photo-preview" onclick="showModal('{{ url_for('uploaded_file', filename=att.punch_in_image.replace('uploads/', '')) }}')" title="Punch In Photo">
+                            <img src="{{ url_for('uploaded_file', filename=att['punch_in_image'].replace('uploads/', '')) }}" alt="In" style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px; cursor: pointer;">
+                        </div>
+                    {% endif %}
+                    {% if att['punch_out_image'] %}
+                        <div class="photo-preview" onclick="showModal('{{ url_for('uploaded_file', filename=att.punch_out_image.replace('uploads/', '')) }}')" title="Punch Out Photo">
+                            <img src="{{ url_for('uploaded_file', filename=att['punch_out_image'].replace('uploads/', '')) }}" alt="Out" style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px; cursor: pointer;">
+                        </div>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display: flex; gap: 5px;">
+                        <button class="btn btn-sm btn-outline-primary" 
+                                data-att='{{ {
+                                    "id": att["id"],
+                                    "user_id": att["user_id"],
+                                    "date": att["date"],
+                                    "punch_in": att["punch_in_time"],
+                                    "punch_out": att["punch_out_time"],
+                                    "status": att["status"]
+                                } | tojson }}'
+                                onclick='openAttendanceModal(this)'>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <form action="{{ url_for('delete_attendance', record_id=att['id']) }}" method="POST" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this record?')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align: center;">No attendance records found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Attendance Modal -->
+<div id="attendanceModal" class="modal" style="display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+    <div class="card" style="width: 400px; margin: 50px auto; padding: 20px;">
+        <h3 id="modalTitle">Add Attendance</h3>
+        <form action="{{ url_for('save_attendance') }}" method="POST">
+            <input type="hidden" name="id" id="att_id">
+            <div class="form-group mb-3">
+                <label>Employee</label>
+                <select name="user_id" id="att_user_id" class="form-control" required>
+                    {% for user in users %}
+                    <option value="{{ user['id'] }}">{{ user['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group mb-3">
+                <label>Date</label>
+                <input type="date" name="date" id="att_date" class="form-control" required>
+            </div>
+            <div class="form-group mb-3">
+                <label>Punch In (HH:MM:SS)</label>
+                <input type="text" name="punch_in" id="att_punch_in" class="form-control" placeholder="09:00:00">
+            </div>
+            <div class="form-group mb-3">
+                <label>Punch Out (HH:MM:SS)</label>
+                <input type="text" name="punch_out" id="att_punch_out" class="form-control" placeholder="18:00:00">
+            </div>
+            <div class="form-group mb-3">
+                <label>Status</label>
+                <select name="status" id="att_status" class="form-control">
+                    <option value="Present">Present</option>
+                    <option value="Late">Late</option>
+                    <option value="Half Day">Half Day</option>
+                    <option value="Absent">Absent</option>
+                </select>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                <button type="button" class="btn btn-secondary" onclick="closeAttendanceModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div id="imageModal" class="modal" onclick="closeModal()" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); cursor: pointer;">
+    <div style="display: flex; justify-content: center; align-items: center; height: 100%;">
+        <img id="modalContent" style="max-width: 90%; max-height: 90%; border-radius: 8px; border: 3px solid white;">
+    </div>
+</div>
+
+<script>
+function openAttendanceModal(btn = null) {
+    const modal = document.getElementById('attendanceModal');
+    const title = document.getElementById('modalTitle');
+    let data = null;
+    
+    if (btn && btn.getAttribute('data-att')) {
+        data = JSON.parse(btn.getAttribute('data-att'));
+    }
+    
+    if (data) {
+        title.innerText = 'Edit Attendance';
+        document.getElementById('att_id').value = data.id;
+        document.getElementById('att_user_id').value = data.user_id;
+        document.getElementById('att_date').value = data.date;
+        document.getElementById('att_punch_in').value = data.punch_in || '';
+        document.getElementById('att_punch_out').value = data.punch_out || '';
+        document.getElementById('att_status').value = data.status;
+    } else {
+        title.innerText = 'Add Attendance';
+        document.getElementById('att_id').value = '';
+        document.getElementById('att_date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('att_punch_in').value = '09:00:00';
+        document.getElementById('att_punch_out').value = '18:00:00';
+        document.getElementById('att_status').value = 'Present';
+    }
+    modal.style.display = 'block';
+}
+
+function closeAttendanceModal() {
+    document.getElementById('attendanceModal').style.display = 'none';
+}
+
+function showModal(src) {
+    document.getElementById('imageModal').style.display = 'block';
+    document.getElementById('modalContent').src = src;
+}
+function closeModal() {
+    document.getElementById('imageModal').style.display = 'none';
+}
+</script>
+{% endblock %}

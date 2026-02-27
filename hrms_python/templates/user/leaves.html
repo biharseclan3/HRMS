@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Apply Leave{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <h3>Leave Balances</h3>
+            <ul style="list-style: none; padding: 0;">
+                <li style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee;">
+                    <span>Casual Leave (CL)</span>
+                    <span style="font-weight: bold; color: var(--google-blue);">{{ balances['cl'] }}</span>
+                </li>
+                <li style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee;">
+                    <span>Privilege Leave (PL)</span>
+                    <span style="font-weight: bold; color: var(--google-blue);">{{ balances['pl'] }}</span>
+                </li>
+                <li style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee;">
+                    <span>Sick Leave (SL)</span>
+                    <span style="font-weight: bold; color: var(--google-blue);">{{ balances['sl'] }}</span>
+                </li>
+                <li style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee;">
+                    <span>Paid Leave</span>
+                    <span style="font-weight: bold; color: var(--google-blue);">{{ balances['paid'] }}</span>
+                </li>
+                <li style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee;">
+                    <span>Comp Off</span>
+                    <span style="font-weight: bold; color: var(--google-blue);">{{ balances['comp_off'] }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card">
+            <h3>Apply for Leave</h3>
+            <form method="POST">
+                <div class="form-group">
+                    <label>Leave Type</label>
+                    <select name="type" class="form-control" required>
+                        <option value="CL">Casual Leave (CL)</option>
+                        <option value="PL">Privilege Leave (PL)</option>
+                        <option value="SL">Sick Leave (SL)</option>
+                        <option value="Paid">Paid Leave</option>
+                        <option value="Comp Off">Compensatory Off</option>
+                    </select>
+                </div>
+                
+                <div style="display: flex; gap: 20px;">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Start Date</label>
+                        <input type="date" name="start_date" class="form-control" required>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>End Date</label>
+                        <input type="date" name="end_date" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Duration</label>
+                    <div style="display: flex; gap: 20px; align-items: center;">
+                        <label style="font-weight: normal;"><input type="radio" name="duration_type" value="Full" checked> Full Day</label>
+                        <label style="font-weight: normal;"><input type="radio" name="duration_type" value="Half"> Half Day</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Reason</label>
+                    <select name="reason" class="form-control" required>
+                        <option value="">-- Select Reason --</option>
+                        <option value="Medical treatment">Medical treatment</option>
+                        <option value="For examination">For examination</option>
+                        <option value="Out of station">Out of station</option>
+                        <option value="Family function">Family function</option>
+                        <option value="Bereavement">Bereavement</option>
+                        <option value="Emergency work">Emergency work</option>
+                        <option value="Any other">Any other</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Submit Application</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3>My Leave History</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Days</th>
+                <th>Reason</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for leave in leaves %}
+            <tr>
+                <td>{{ leave['type'] }}</td>
+                <td>{{ leave['start_date'] }}</td>
+                <td>{{ leave['end_date'] }}</td>
+                <td>{{ leave['days_count'] }} ({{ leave['duration_type'] }})</td>
+                <td>{{ leave['reason'] }}</td>
+                <td>
+                    {% set status_class = 'success' if leave['status'] == 'Approved' else 'danger' if leave['status'] == 'Rejected' else 'warning' %}
+                    <span class="text-{{ status_class }}" style="font-weight: bold;">
+                        {{ leave['status'] }}
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

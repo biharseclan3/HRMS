@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}My Attendance{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <h3>My Attendance</h3>
+            <div id="attendance-status" style="margin-bottom: 20px; font-weight: bold;">
+                Today's Status: 
+                <span class="text-{{ 'success' if today_status else 'danger' }}">
+                    {{ today_status if today_status else 'Not Marked' }}
+                </span>
+            </div>
+
+            <div class="camera-container" style="text-align: center; margin-bottom: 20px;">
+                <video id="video" width="320" height="240" autoplay style="border: 1px solid #ccc; border-radius: 4px;"></video>
+                <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+            </div>
+
+            <div id="punch-message" class="alert" style="display: none; margin-top: 20px;"></div>
+
+            <div style="text-align: center;">
+                {% if not punch_in_time %}
+                    <button onclick="captureAndPunch('in')" class="btn btn-primary">Punch In</button>
+                {% elif not punch_out_time %}
+                    <p>Punch In Time: {{ punch_in_time }}</p>
+                    <button onclick="captureAndPunch('out')" class="btn" style="background-color: var(--google-red); color: white;">Punch Out</button>
+                {% else %}
+                    <p>Punch In Time: {{ punch_in_time }}</p>
+                    <p>Punch Out Time: {{ punch_out_time }}</p>
+                    <p>Duration: {{ duration }} hours</p>
+                    <div class="alert alert-success">Attendance Completed for Today</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const punchMessage = document.getElementById('punch-message');
+    
+    // access camera
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: true }).then(function(stream) {
+            video.srcObject = stream;
+            video.play();
+        });
+    }
+
+    function captureAndPunch(type) {
+        const context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0, 320, 240);
+        const imageData = canvas.toDataURL('image/png');
+        
+        // Hide previous messages
+        punchMessage.style.display = 'none';
+        punchMessage.className = 'alert';
+        
+        fetch("{{ url_for('punch') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                type: type,
+                image: imageData
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                if (data.warning) {
+                    punchMessage.innerText = 'Warning: ' + data.warning;
+                    punchMessage.classList.add('alert-error'); // Using existing alert-error class for red bg
+                    punchMessage.style.display = 'block';
+                    // Delay reload for warning to be seen
+                    setTimeout(() => location.reload(), 5000);
+                } else if (data.appreciation) {
+                    punchMessage.innerText = 'Success: ' + data.appreciation;
+                    punchMessage.classList.add('alert-success');
+                    punchMessage.style.display = 'block';
+                    setTimeout(() => location.reload(), 3000);
+                } else {
+                    punchMessage.innerText = 'Punch ' + type + ' successful!';
+                    punchMessage.classList.add('alert-success');
+                    punchMessage.style.display = 'block';
+                    setTimeout(() => location.reload(), 1500);
+                }
+            } else {
+                punchMessage.innerText = 'Error: ' + data.error;
+                punchMessage.classList.add('alert-error');
+                punchMessage.style.display = 'block';
+            }
+        })
+        .catch((error) => {
+            console.error('Error:', error);
+            punchMessage.innerText = 'An error occurred.';
+            punchMessage.classList.add('alert-error');
+            punchMessage.style.display = 'block';
+        });
+    }
+</script>
+{% endblock %}

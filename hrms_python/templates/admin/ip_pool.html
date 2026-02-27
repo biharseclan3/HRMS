@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}IP Pool Management{% endblock %}
+
+{% block content %}
+<div class="header-container">
+    <h1><i class="fas fa-network-wired"></i> IP Pool Management</h1>
+    <p class="text-muted">Restrict access to specific public IP addresses. If the pool is empty, the application is open to all networks.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Add Allowed IP</h5>
+                <form method="POST">
+                    <div class="form-group mb-3">
+                        <label class="form-label">IP Address</label>
+                        <input type="text" name="ip_address" class="form-control" placeholder="e.g. 192.168.1.1" required>
+                        <small class="text-muted">Your current IP: <strong>{{ current_ip }}</strong></small>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label">Description</label>
+                        <input type="text" name="description" class="form-control" placeholder="e.g. Office Network">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Add to Pool</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Allowed IP List</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>IP Address</th>
+                                <th>Description</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ip in allowed_ips %}
+                            <tr>
+                                <td><code>{{ ip['ip_address'] }}</code></td>
+                                <td>{{ ip['description'] or '-' }}</td>
+                                <td class="text-center">
+                                    <form action="{{ url_for('delete_ip', ip_id=ip['id']) }}" method="POST" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this IP from the pool?')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    <i class="fas fa-info-circle"></i> No IP restrictions configured. Application is open to all networks.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Edit User{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h3>Edit User: {{ user['username'] }}</h3>
+    <form method="POST" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" class="form-control" value="{{ user['username'] }}" required>
+        </div>
+        <!-- Password not editable here, use Reset Pwd -->
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="name" class="form-control" value="{{ user['name'] }}" required>
+        </div>
+        <div class="form-group">
+            <label>Designation</label>
+            <select name="designation" class="form-control">
+                <option {{ 'selected' if user['designation'] == 'Project Manager' else '' }}>Project Manager</option>
+                <option {{ 'selected' if user['designation'] == 'L3 Engineer' else '' }}>L3 Engineer</option>
+                <option {{ 'selected' if user['designation'] == 'L2 Engineer' else '' }}>L2 Engineer</option>
+                <option {{ 'selected' if user['designation'] == 'L1 Engineer' else '' }}>L1 Engineer</option>
+                <option {{ 'selected' if user['designation'] == 'Network Support Staff' else '' }}>Network Support Staff</option>
+                <option {{ 'selected' if user['designation'] == 'Helpdesk Engineer' else '' }}>Helpdesk Engineer</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Role</label>
+            <select name="role" class="form-control">
+                <option value="User" {{ 'selected' if user['role'] == 'User' else '' }}>User</option>
+                <option value="Admin" {{ 'selected' if user['role'] == 'Admin' else '' }}>Admin</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" class="form-control" value="{{ user['email'] }}">
+        </div>
+        <div class="form-group">
+            <label>Contact</label>
+            <input type="text" name="contact" class="form-control" value="{{ user['contact'] }}">
+        </div>
+        <div class="form-group">
+            <label>Building</label>
+            <input type="text" name="building" class="form-control" value="{{ user['building'] }}">
+        </div>
+        <div class="form-group">
+            <label>Joining Date</label>
+            <input type="date" name="joining_date" class="form-control" value="{{ user['joining_date'] }}">
+        </div>
+         <div class="form-group">
+            <label>Status</label>
+            <select name="status" class="form-control">
+                <option value="Active" {{ 'selected' if user['status'] == 'Active' else '' }}>Active</option>
+                <option value="Resigned" {{ 'selected' if user['status'] == 'Resigned' else '' }}>Resigned</option>
+            </select>
+        </div>
+        <div style="grid-column: span 2;">
+            <button type="submit" class="btn btn-primary">Update User</button>
+            <a href="{{ url_for('manage_users') }}" class="btn" style="background: #999; color: white; text-decoration: none;">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

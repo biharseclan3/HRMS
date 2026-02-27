@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}User Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <h2>Welcome, {{ session['name'] }}</h2>
+    
+    <div class="col-md-12">
+        <div class="card">
+            <h3>Leave Balances</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+                <div style="background: #e8f0fe; padding: 10px; border-radius: 4px; color: var(--google-blue);">
+                    <strong>CL:</strong> {{ balances['cl'] if balances else 0 }}
+                </div>
+                <div style="background: #e8f0fe; padding: 10px; border-radius: 4px; color: var(--google-blue);">
+                    <strong>PL:</strong> {{ balances['pl'] if balances else 0 }}
+                </div>
+                <div style="background: #e8f0fe; padding: 10px; border-radius: 4px; color: var(--google-blue);">
+                    <strong>SL:</strong> {{ balances['sl'] if balances else 0 }}
+                </div>
+                <div style="background: #e8f0fe; padding: 10px; border-radius: 4px; color: var(--google-blue);">
+                    <strong>Paid:</strong> {{ balances['paid'] if balances else 0 }}
+                </div>
+                <div style="background: #e8f0fe; padding: 10px; border-radius: 4px; color: var(--google-blue);">
+                    <strong>Comp Off:</strong> {{ balances['comp_off'] if balances else 0 }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <h3>Recent Attendance Report (Last 7 Days)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Punch In</th>
+                        <th>Punch Out</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for att in recent_attendance %}
+                    <tr>
+                        <td>{{ att['date'] }}</td>
+                        <td>{{ att['punch_in_time'] }}</td>
+                        <td>{{ att['punch_out_time'] }}</td>
+                        <td>{{ att['duration'] }}</td>
+                        <td>{{ att['status'] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" style="text-align: center;">No recent attendance records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
