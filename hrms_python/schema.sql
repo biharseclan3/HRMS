@@ -65,3 +65,17 @@ CREATE TABLE IF NOT EXISTS allowed_ips (
     ip_address TEXT UNIQUE NOT NULL,
     description TEXT
 );
+
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    category TEXT NOT NULL,
+    amount REAL NOT NULL,
+    description TEXT,
+    receipt_image TEXT,
+    status TEXT DEFAULT 'Pending',
+    admin_comment TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id)
+);

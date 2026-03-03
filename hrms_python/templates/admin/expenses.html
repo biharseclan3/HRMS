@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Manage Expenses{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Expense Management</h2>
+    <div class="table-responsive mt-3">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td>{{ expense.user_name }}</td>
+                    <td>{{ expense.date }}</td>
+                    <td>{{ expense.category }}</td>
+                    <td>{{ expense.amount }}</td>
+                    <td>{{ expense.description }}</td>
+                    <td>
+                        <span class="badge {% if expense.status == 'Pending' %}bg-warning{% elif expense.status == 'Approved' %}bg-success{% else %}bg-danger{% endif %}">
+                            {{ expense.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if expense.status == 'Pending' %}
+                        <form method="POST" style="display:inline;">
+                            <input type="hidden" name="id" value="{{ expense.id }}">
+                            <input type="text" name="admin_comment" placeholder="Comment" class="form-control form-control-sm mb-1">
+                            <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">Approve</button>
+                            <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">Reject</button>
+                        </form>
+                        {% else %}
+                        {{ expense.admin_comment or "-" }}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

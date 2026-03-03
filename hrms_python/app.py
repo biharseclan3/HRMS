@@ -17,8 +17,9 @@ app.secret_key = 'super_secret_key_change_this_later'
 
 # Firebase environment detection
 IS_FIREBASE = os.environ.get('FUNCTION_NAME') or os.environ.get('K_SERVICE')
-DATABASE = '/tmp/hrms.db' if IS_FIREBASE else 'hrms.db'
-UPLOADS_FOLDER = '/tmp/uploads' if IS_FIREBASE else 'uploads'
+basedir = os.path.abspath(os.path.dirname(__file__))
+DATABASE = os.path.join(basedir, 'hrms.db') if not IS_FIREBASE else '/tmp/hrms.db'
+UPLOADS_FOLDER = os.path.join(basedir, 'uploads') if not IS_FIREBASE else '/tmp/uploads'
 
 def init_db():
     if not os.path.exists(DATABASE):
@@ -446,6 +447,30 @@ def admin_reports():
                            selected_month=selected_month,
                            selected_week=selected_week)
 
+@app.route('/admin/expenses', methods=['GET', 'POST'])
+@login_required(role='Admin')
+def manage_expenses():
+    with get_db() as conn:
+        if request.method == 'POST':
+            expense_id = request.form.get('id')
+            action = request.form.get('action')
+            admin_comment = request.form.get('admin_comment')
+            status = 'Approved' if action == 'approve' else 'Rejected'
+            
+            conn.execute('UPDATE expenses SET status = ?, admin_comment = ? WHERE id = ?',
+                         (status, admin_comment, expense_id))
+            conn.commit()
+            flash(f'Expense {status.lower()} successfully', 'success')
+            return redirect(url_for('manage_expenses'))
+
+        expenses = conn.execute('''
+            SELECT expenses.*, users.name as user_name 
+            FROM expenses 
+            JOIN users ON expenses.user_id = users.id 
+            ORDER BY created_at DESC
+        ''').fetchall()
+    return render_template('admin/expenses.html', expenses=expenses)
+
 @app.route('/admin/attendance')
 @login_required(role='Admin')
 def admin_attendance():
@@ -624,6 +649,38 @@ def user_leaves():
              balances = conn.execute('SELECT * FROM leave_balances WHERE user_id = ?', (user_id,)).fetchone()
 
     return render_template('user/leaves.html', leaves=leaves, balances=balances)
+
+@app.route('/user/expenses', methods=['GET', 'POST'])
+@login_required(role='User')
+def user_expenses():
+    with get_db() as conn:
+        user_id = session['user_id']
+        if request.method == 'POST':
+            date = request.form['date']
+            category = request.form['category']
+            amount = request.form['amount']
+            description = request.form['description']
+            
+            # Handle receipt image upload
+            receipt_image = None
+            if 'receipt' in request.files:
+                file = request.files['receipt']
+                if file and file.filename:
+                    if not os.path.exists(UPLOADS_FOLDER):
+                        os.makedirs(UPLOADS_FOLDER)
+                    filename = f"expense_{user_id}_{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}.png"
+                    filepath = os.path.join(UPLOADS_FOLDER, filename)
+                    file.save(filepath)
+                    receipt_image = filename
+
+            conn.execute('INSERT INTO expenses (user_id, date, category, amount, description, receipt_image) VALUES (?, ?, ?, ?, ?, ?)',
+                         (user_id, date, category, amount, description, receipt_image))
+            conn.commit()
+            flash('Expense claim submitted successfully', 'success')
+            return redirect(url_for('user_expenses'))
+
+        expenses = conn.execute('SELECT * FROM expenses WHERE user_id = ? ORDER BY date DESC', (user_id,)).fetchall()
+    return render_template('user/expenses.html', expenses=expenses)
 
 @app.route('/punch', methods=['POST'])
 @login_required(role='User')

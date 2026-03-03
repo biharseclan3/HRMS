@@ -22,34 +22,41 @@ A secure, role-based Employee Attendance and Leave Management Web Application.
    ```
    The app will be available at `http://localhost:5000`.
 
-## Hosting on GitHub
+## Deployment (Firebase Spark/Free Plan)
 
-1. **Initialize Git**:
+This application is now migrated to a **Serverless Static Architecture** to support the Firebase Free (Spark) plan.
+
+### 1. Firebase Console Setup
+
+1. Create a project at [Firebase Console](https://console.firebase.google.com/).
+2. Enable **Email/Password Authentication**.
+3. Create a **Cloud Firestore** database in test mode.
+4. Enable **Firebase Storage**.
+5. Copy your **Firebase Config** (from Project Settings > Web App) into `public/js/firebase-config.js`.
+
+### 2. Local Setup & Deployment
+
+1. Install Firebase CLI:
+   ```bash
+   npm install -g firebase-tools
+   ```
+2. Login and Initialize:
 
    ```bash
-   git init
-   git add .
-   git commit -m "Initial commit"
+   firebase login
+   firebase init hosting
    ```
 
-2. **Push to GitHub**:
-   Create a new repository on GitHub and follow the instructions to push your local main branch.
+   _Select your project and use `public` as the directory._
 
-## Deploying to Cloudflare Pages
-
-This application is prepared for deployment using **Cloudflare Workers (Python)**.
-
-1. **Install Wrangler**:
-
+3. Deploy:
    ```bash
-   npm install -g wrangler
+   firebase deploy
    ```
 
-2. **Deploy**:
-   ```bash
-   cd hrms_python
-   wrangler deploy
-   ```
+### 3. Data Structure (Firestore)
 
-> [!NOTE]
-> For production deployment on Cloudflare, it is recommended to migrate the SQLite database to **Cloudflare D1** and file uploads to **Cloudflare R2** for persistence.
+- **users**: Collection with document ID = User UID. Fields: `name`, `role`, `email`.
+- **leave_balances**: Collection with document ID = User UID. Fields: `cl`, `pl`, `sl`, etc.
+- **attendance**: Collection with docs tracking daily punches.
+- **leaves**: Collection for leave applications.

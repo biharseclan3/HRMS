@@ -49,6 +49,9 @@
         <li>
           <a href="{{ url_for('admin_reports') }}"><i class="fas fa-file-invoice"></i> Reports</a>
         </li>
+        <li>
+          <a href="{{ url_for('manage_expenses') }}"><i class="fas fa-receipt"></i> Expenses</a>
+        </li>
         {% else %}
         <li>
           <a href="{{ url_for('user_dashboard') }}"
@@ -60,6 +63,9 @@
         </li>
         <li>
           <a href="{{ url_for('user_leaves') }}"><i class="fas fa-envelope-open-text"></i> Apply Leave</a>
+        </li>
+        <li>
+          <a href="{{ url_for('user_expenses') }}"><i class="fas fa-wallet"></i> My Expenses</a>
         </li>
         {% endif %}
         <li>

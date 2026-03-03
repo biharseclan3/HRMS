@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply Leave - Network Support 3.0 HRMS</title>
+    <link rel="stylesheet" href="static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --google-blue: #4285f4;
+            --sidebar-bg: #ffffff;
+            --main-bg: #f8f9fa;
+            --text-color: #3c4043;
+            --border-color: #dadce0;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--main-bg);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: var(--sidebar-bg);
+            height: 100vh;
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 40px;
+            width: calc(100% - 250px);
+            box-sizing: border-box;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-primary { background-color: var(--google-blue); color: white; }
+
+        .balance-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .balance-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .status-badge {
+            font-weight: bold;
+        }
+
+        .status-pending { color: #f9ab00; }
+        .status-approved { color: #137333; }
+        .status-rejected { color: #c5221f; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header" style="color: var(--google-blue); font-size: 1.2em; font-weight: 500; margin-bottom: 30px;">
+            <i class="fas fa-network-wired"></i> Network Support 3.0
+        </div>
+        <ul class="nav-links" style="list-style:none; padding:0;">
+            <li><a href="dashboard.html" style="text-decoration:none; color:var(--text-color); display:flex; align-items:center; padding:10px;"><i class="fas fa-home" style="margin-right:10px;"></i> Dashboard</a></li>
+            <li><a href="punch.html" style="text-decoration:none; color:var(--text-color); display:flex; align-items:center; padding:10px;"><i class="fas fa-id-card" style="margin-right:10px;"></i> My Attendance</a></li>
+            <li><a href="apply-leave.html" style="text-decoration:none; color:var(--text-color); display:flex; align-items:center; padding:10px;"><i class="fas fa-envelope-open-text" style="margin-right:10px;"></i> Apply Leave</a></li>
+            <li><a href="#" id="logout-btn" style="text-decoration:none; color:var(--text-color); display:flex; align-items:center; padding:10px;"><i class="fas fa-sign-out-alt" style="margin-right:10px;"></i> Logout</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div style="display: flex; gap: 20px;">
+            <div class="card" style="flex: 1;">
+                <h3>Leave Balances</h3>
+                <ul class="balance-list" id="balance-list">
+                    <li><span>CL</span> <span id="bl-cl">0</span></li>
+                    <li><span>PL</span> <span id="bl-pl">0</span></li>
+                    <li><span>SL</span> <span id="bl-sl">0</span></li>
+                    <li><span>Paid</span> <span id="bl-paid">0</span></li>
+                    <li><span>Comp Off</span> <span id="bl-comp">0</span></li>
+                </ul>
+            </div>
+            
+            <div class="card" style="flex: 2;">
+                <h3>Apply for Leave</h3>
+                <form id="leave-form">
+                    <div class="form-group">
+                        <label>Leave Type</label>
+                        <select id="leave-type" class="form-control" required>
+                            <option value="CL">Casual Leave (CL)</option>
+                            <option value="PL">Privilege Leave (PL)</option>
+                            <option value="SL">Sick Leave (SL)</option>
+                            <option value="Paid">Paid Leave</option>
+                            <option value="Comp Off">Compensatory Off</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Start Date</label>
+                            <input type="date" id="start-date" class="form-control" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>End Date</label>
+                            <input type="date" id="end-date" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Reason</label>
+                        <select id="leave-reason" class="form-control" required>
+                            <option value="Medical treatment">Medical treatment</option>
+                            <option value="Family function">Family function</option>
+                            <option value="Out of station">Out of station</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit Application</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>My Leave History</h3>
+            <table id="leave-history">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Days</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="leave-history-body">
+                    <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth-guard.js"></script>
+    <script src="/js/apply-leave.js"></script>
+</body>
+</html>

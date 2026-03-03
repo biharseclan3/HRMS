@@ -23,3 +23,9 @@ uploads/
 .wrangler/
 dist/
 node_modules/
+
+# Firebase
+.firebase/
+
+# Temporary Test Directories
+test_public/
